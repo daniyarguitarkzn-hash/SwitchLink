@@ -1,2 +1,23 @@
-# SwitchLink
-Windows x64 USB controller for Nintendo Switch with local OCR, screenshot processing and verified macros. Developed by ChatGPT (OpenAI Codex).
+# SwitchLink 2.0 · Windows x64
+
+Управление Nintendo Switch по USB с локальным распознаванием текста, кэшем кадров и макросами с визуальной проверкой.
+
+[Скачать RAR для Windows](https://github.com/daniyarguitarkzn-hash/SwitchLink/releases/download/v2.0/SwitchLink-2.0-win64.rar) · [Инструкция для ИИ-агента](AI_AGENT_GUIDE.md) · [Все версии](https://github.com/daniyarguitarkzn-hash/SwitchLink/releases)
+
+**Автор кода и документации — ChatGPT (OpenAI Codex)**. Проект разработан по заданию пользователя. Независимый проект, не связан с Nintendo. usb-botbase, драйвер и OpenCV не входят в комплект.
+
+Распакуй RAR в отдельную папку, открой SwitchLink.exe или выполни в PowerShell команду `.\switchctl.exe help`. Архивы Source code содержат исходники. Для сборки запусти `.\build.ps1` на Windows x64 с .NET Framework 4.8.
+
+## Если usb-botbase ещё нет
+
+Модуль запускается вместе с системой и предоставляет USB-клиентам расширенный доступ к консоли, включая память игр. Switch Link использует только управление, запрос версии и получение кадра. Подключай консоль только к доверенному ПК. Проверяй работу офлайн. Совместимость с конкретной сборкой 4IFIR и версией системного ПО нужно проверить отдельно. Возможны сбои при загрузке или конфликты с другими модулями.
+
+1. Сделай резервную копию карты. Открой microSD через картридер при выключенной консоли или через Hekate → Tools → USB Tools → SD Card. Не форматируй диск по запросу Windows.
+2. В окне настройки нажми **Проверить microSD** и укажи корень карты. Если папка `atmosphere\contents\430000000000000B` уже существует, не заменяй её вслепую. Она может принадлежать другой сборке или sys-botbase.
+3. Если рядом с программой есть подготовленная папка `SD-ready`, кнопка **Папка модуля** откроет её подкаталог с папкой `430000000000000B`. Для установки скопируй только эту папку в `atmosphere\contents\` на карте. Заменять папку atmosphere целиком не нужно.
+4. В переносимый архив программы сторонний модуль не включён. Если папки SD-ready нет, скачай [atmosphere.7z из релиза Koi-3088 v2.5](https://github.com/Koi-3088/usb-botbase/releases/download/v2.5/atmosphere.7z). Распакуй на ПК и найди ту же папку внутри atmosphere → contents. Ожидаемый SHA-256 архива — `1fbae924068aa2cb2bd4ea4e7b657c1d4b327dfe0a05a5b9021a7507e9e24ccb`.
+5. Проверь карту ещё раз. Ожидаются совпадение exefs.nsp с релизом, режим usb в config.cfg и файл flags\boot2.flag. Безопасно извлеки том в Windows, заверши USB Tools или верни карту в выключенную консоль. Загрузи 4IFIR до главного меню.
+6. Подключи консоль без дока. Если Windows видит **057E:3000**, но приложение не может открыть устройство, проверь драйвер. В [Zadig](https://zadig.akeo.ie/) включи Options → List All Devices. Только при работающем usb-botbase и верном устройстве Nintendo Switch с ID **057E:3000** выбери **libusbK**. До изменения запиши исходный драйвер. Не заменяй драйвер у 057E:2000, MTP, APX, Hekate или диска microSD. Если совпадения нет, остановись.
+7. Для отключения автозапуска именно установленного модуля открой карту через картридер или Hekate и перенеси созданную тобой папку `430000000000000B` за пределы `atmosphere\contents` на ПК. Перезагрузи консоль. Не трогай остальные папки.
+
+[Исходники модуля и описание протокола](https://github.com/Koi-3088/usb-botbase/tree/v2.5) · [Инструкция по USB](https://github.com/kwsch/SysBot.NET/wiki/Configuring-a-new-USB-Connection)
