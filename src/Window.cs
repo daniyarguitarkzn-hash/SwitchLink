@@ -120,7 +120,7 @@ namespace SwitchLink {
             btn.AccessibleName = command;
         }
         internal Window() {
-            Text = "Switch Link 2.0  •  USB"; BackColor = Theme.Paper; Font=Theme.Face(14,false);
+            Text = "Switch Link 2.1  •  USB"; BackColor = Theme.Paper; Font=Theme.Face(14,false);
             ClientSize = new Size(948,610); FormBorderStyle=FormBorderStyle.FixedSingle;
             MaximizeBox=false; StartPosition=FormStartPosition.CenterScreen; DoubleBuffered=true;
             AutoScaleMode=AutoScaleMode.None;
@@ -194,11 +194,12 @@ namespace SwitchLink {
         void Send(params string[] args) { Request(args); }
         async void Request(params string[] args) {
             if (busy) return;
-            busy=true; UpdateKeys(); note.Text="Обмен данными по USB…";
             string op=args[0];
+            busy=true; UpdateKeys();
+            note.Text=op=="text" ? "Чтение текста с показанного кадра…" : "Обмен данными по USB…";
             try {
                 if(op=="text") {
-                    note.Text=await Task.Run(()=>new Frame(image).Text(Rectangle.Empty,""));
+                    note.Text=await Task.Run(()=>Vision.ReadText(image));
                     if(note.Text=="") note.Text="Текст не найден.";
                     return;
                 }

@@ -52,8 +52,13 @@ namespace SwitchLink {
                     if(Count(bar,20,y,450,7)>1900) {
                         Focus="row@"+(y*Height/H);
                         Selected=visible;
-                        focusArea=new Rectangle(0,y*Height/H,Width,8*Height/H);
-                        englishTitle=!bluePage;
+                        // The installed-games list has two vertical brackets before the title.
+                        // Other DBI pages also use black, including the Russian main menu.
+                        englishTitle=Count(ink,19,y+1,2,5)>=8 && Count(ink,75,y+1,2,5)>=8 &&
+                            Count(ink,21,y+2,3,3)<=2 && Count(ink,72,y+2,3,3)<=2 &&
+                            Count(ink,77,y+1,10,5)<=3;
+                        int left=englishTitle ? 86 : 11;
+                        focusArea=new Rectangle(left*Width/W,y*Height/H,(623-left)*Width/W,8*Height/H);
                         break;
                     }
                 }
@@ -90,7 +95,7 @@ namespace SwitchLink {
                 englishTitle=tile>=0;
                 focusArea=new Rectangle(0,(tile>=0 ? 65 : 295)*Height/H,Width,26*Height/H);
             }
-            else Focus=FindBorder(cyan);
+            else Focus=FindBorder(cyan,out focusArea);
         }
         static int Count(byte[] mask,int x,int y,int w,int h) {
             int n=0;
@@ -98,7 +103,8 @@ namespace SwitchLink {
                 for(int p=row*W+x;p<row*W+x+w;p++) if(mask[p]!=0) n++;
             return n;
         }
-        string FindBorder(byte[] cyan) {
+        string FindBorder(byte[] cyan,out Rectangle box) {
+            box=Rectangle.Empty;
             // Paired lines, not merely cyan text or a progress bar.
             for(int y=2;y<H-15;y++) {
                 int start=0;
@@ -109,8 +115,11 @@ namespace SwitchLink {
                         for(int end=y+13;end<Math.Min(H,y+105);end++)
                             if(Count(cyan,start,end,width,1)>width*.91 &&
                                Count(cyan,Math.Max(0,start-7),y,10,end-y)>end-y &&
-                               Count(cyan,Math.Min(W-10,x-3),y,10,end-y)>end-y)
+                               Count(cyan,Math.Min(W-10,x-3),y,10,end-y)>end-y) {
+                                box=new Rectangle((start+2)*Width/W,(y+2)*Height/H,
+                                    (width-4)*Width/W,(end-y-3)*Height/H);
                                 return "box@"+(start*Width/W)+","+(y*Height/H);
+                            }
                     }
                     start=x+1;
                 }
@@ -137,30 +146,22 @@ namespace SwitchLink {
         string[] Lines { get { return lines ?? (lines=LocalOcr.Lines(Jpeg)); } }
         public Rectangle FocusArea {
             get {
-                if(focusArea.IsEmpty) throw new InvalidOperationException("Не найдена строка выделения.");
+                if(AutoArea.IsEmpty) throw new InvalidOperationException("Не найдена строка выделения.");
                 return focusArea;
             }
         }
-        public string Text(Rectangle area,string filter) {
-            string[] results=area.IsEmpty ? Lines : LocalOcr.Lines(
-                dbi && area.Height<=32 ? EnlargeRow(area) : Export(area,0,95),englishTitle && area==focusArea);
+        public Rectangle AutoArea {
+            get { return home || dbi || (!focusArea.IsEmpty && Screen=="PIPENSX") ? focusArea : Rectangle.Empty; }
+        }
+        public byte[] PrepareText(Rectangle area) { return FramePrep.ForText(Jpeg,area,dbi); }
+        public string Text(Rectangle area,string filter,string language="auto",byte[] prepared=null) {
+            bool english=language=="en" || (language=="auto" && englishTitle && area==focusArea);
+            string[] results=LocalOcr.Lines(prepared ?? PrepareText(area),english);
+            if(results.Length==0 && language=="auto")
+                results=area.IsEmpty ? Lines : LocalOcr.Lines(Export(area,0,95),english);
             string text=string.Join(" | ",results.Where(s=>s.IndexOf(filter,StringComparison.OrdinalIgnoreCase)>=0));
             text=Regex.Replace(text,@"\s+"," ").Trim();
             return text.Length<=240 ? text : text.Substring(0,239)+"…";
-        }
-        // DBI's 16-pixel font needs margins and more height for the Windows recognizer.
-        byte[] EnlargeRow(Rectangle area) {
-            if(area.Right>Width || area.Bottom>Height) throw new ArgumentException("Область вне кадра.");
-            using(var source=new MemoryStream(Jpeg))
-            using(var src=new Bitmap(source))
-            using(var line=new Bitmap(area.Width,area.Height*2+20))
-            using(var g=Graphics.FromImage(line))
-            using(var output=new MemoryStream()) {
-                g.Clear(Color.Black);
-                g.DrawImage(src,new Rectangle(0,10,area.Width,area.Height*2),area,GraphicsUnit.Pixel);
-                line.Save(output,ImageFormat.Png);
-                return output.ToArray();
-            }
         }
         internal static Rectangle Region(string raw) {
             if(raw=="full") return Rectangle.Empty;
@@ -182,8 +183,7 @@ namespace SwitchLink {
             return result;
         }
         internal byte[] Export(Rectangle area,int limit,long quality=74) {
-            if(area.IsEmpty) area=new Rectangle(0,0,Width,Height);
-            if(area.Right>Width || area.Bottom>Height) throw new ArgumentException("Область вне кадра.");
+            area=FramePrep.Crop(Width,Height,area);
             int w=limit==0 ? area.Width : Math.Min(area.Width,limit);
             int h=Math.Max(1,(int)Math.Round(w*(double)area.Height/area.Width));
             using(var source=new MemoryStream(Jpeg))

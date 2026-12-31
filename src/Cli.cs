@@ -6,9 +6,12 @@ using System.Drawing;
 
 namespace SwitchLink {
     internal static class Cli {
-        static readonly string Help=@"Switch Link 2.0  /  USB
+        static readonly string Help=@"Switch Link 2.1  /  USB
   switchctl start | status | stop
   switchctl state | cached
+  switchctl vision [--input file.jpg] [--area auto|focus|full|x,y,w,h]
+    [--preview small.jpg] [--width 640] [--quality 72] [--ocr-image letters.png]
+    [--lang auto|ru|en] [--filter текст]
   switchctl ocr [full|focus|x,y,w,h] [фильтр]
   switchctl wait stable|changed|ЭКРАН [250–30000 мс]
   switchctl check tap DRIGHT
@@ -30,6 +33,16 @@ hold 50–10000 мс, stick 50–2000 мс, координаты от -32768 д�
             string op=args[0]=args[0].ToLowerInvariant();
             if(args.Length==1 && (op=="help" || op=="--help")) return new Reply(Help);
             if(args.Length==1 && op=="start") return Bridge.Start();
+            if(op=="vision") {
+                bool offline=args.Length>=2 && args[1]=="--input";
+                if(offline && args.Length<3) throw new ArgumentException("Укажи путь после --input.");
+                return new Reply(Vision.RunWorker(args.Skip(offline ? 3 : 1).ToArray(),()=>{
+                    if(offline) return Vision.Load(args[2]);
+                    var shot=Bridge.Call("shot");
+                    if(shot.Code!=0) throw new IOException(shot.Message);
+                    return shot.Image;
+                }));
+            }
             if(op=="inspect" && args.Length>=2) {
                 if(new FileInfo(args[1]).Length>8*1024*1024) throw new ArgumentException("Файл больше 8 МБ.");
                 return Session.Inspect(new Frame(File.ReadAllBytes(args[1])),
