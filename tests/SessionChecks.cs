@@ -59,6 +59,24 @@ namespace SwitchLink {
             var black=new Frame(Menu(4,false));
             Assert(m.Screen=="DBI" && m.Selected==1 && m.Focus=="row@96","blue DBI");
             Assert(black.Screen=="DBI" && black.Selected==5 && black.Focus=="row@160","black DBI");
+            var source=(byte[])a.Clone();
+            byte[] line=m.PrepareText(m.FocusArea);
+            Assert(a.SequenceEqual(source),"keep input intact");
+            Assert(line.Take(8).SequenceEqual(new byte[]{137,80,78,71,13,10,26,10}),"lossless OCR output");
+            using(var ms=new MemoryStream(line))
+            using(var prepared=new Bitmap(ms)) {
+                Assert(prepared.Height==52 && prepared.Width==m.FocusArea.Width+20,"DBI margins and font scaling");
+                Assert(prepared.GetPixel(0,0).R==255 && prepared.GetPixel(80,21).R<40,"red glyph on white");
+            }
+            Assert(m.PrepareText(Rectangle.Empty).Length>0,"full text render");
+            Reject<ArgumentException>(()=>m.PrepareText(new Rectangle(0,715,1280,16)));
+            Reject<ArgumentException>(()=>Vision.Analyze(a,new[]{"--width","63"}));
+            Reject<ArgumentException>(()=>Vision.Analyze(a,new[]{"--quality","99"}));
+            Reject<ArgumentException>(()=>Vision.Analyze(a,new[]{"--area","0,0,5000,8"}));
+            Reject<ArgumentException>(()=>Vision.Analyze(a,new[]{"--preview","wrong.png"}));
+            Reject<ArgumentException>(()=>Vision.Analyze(a,new[]{"--ocr-image","wrong.jpg"}));
+            Reject<ArgumentException>(()=>Vision.Analyze(a,new[]{"--lang","en","--lang","ru"}));
+            Reject<ArgumentException>(()=>Vision.RunWorker(new[]{"--bad","x"},()=>{throw new Exception("unexpected capture");}));
             Assert(m.Delta(n)>0.007 && m.Delta(m)==0,"visible change");
             Assert(m.Delta(n)==PixelOps.Change(m.Pixels,n.Pixels,true),"OpenCV vs CPU delta");
             var lo=new PixelOps.Color3(0,0,80); var hi=new PixelOps.Color3(255,255,255);

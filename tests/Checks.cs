@@ -40,7 +40,11 @@ namespace SwitchLink {
             try { op(); } catch(T) { passed++; return; }
             throw new Exception("Expected error "+typeof(T).Name);
         }
-        [STAThread] static void Main(string[] args) {
+        [STAThread] static int Main(string[] args) {
+            try { RunChecks(args); return 0; }
+            catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
+        }
+        static void RunChecks(string[] args) {
             const string id=@"USB\VID_057E&PID_3000\1";
             Assert(Devices.Diagnose(new[]{id})==null,"single");
             Assert(Devices.Diagnose(new[]{id,id})!=null,"multiple");
